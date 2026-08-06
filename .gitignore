@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Large datasets
+data/reddit_monthly/*.csv
+data/reddit_daily_sentiment/*.csv
+data/stock_monthly/*.csv
+data/final_monthly/*.csv
+
+
+# Model artifacts
+artifacts/*.keras
+artifacts/*.joblib
+artifacts/predictions.csv
