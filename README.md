@@ -1,169 +1,237 @@
-# Tesla + Reddit Sentiment — Efficient Refactor
+# Tesla Stock Price Prediction Using Reddit Sentiment Analysis
 
-This project predicts Tesla stock prices with two LSTM models:
+An end-to-end machine learning pipeline that predicts Tesla (TSLA) stock prices by incorporating Reddit sentiment analysis into an LSTM model.
 
-1. Price features **with** Reddit daily sentiment
-2. The same price features **without** sentiment
+This project transforms raw Reddit discussions into daily sentiment scores, merges them with historical Tesla stock prices, and compares the performance of two LSTM models:
 
-The code is refactored from the supplied notebooks. The pipeline begins
-with already-extracted monthly CSV files and contains **no ZST processing**.
+- LSTM using historical stock prices only
+- LSTM using historical stock prices + Reddit sentiment
 
-## What changed
+The entire workflow has been refactored from research notebooks into a modular and reproducible Python project.
 
-- Reads large monthly Reddit CSVs in chunks.
-- Does not load all Reddit posts into memory.
-- Reuses one VADER analyzer per month.
-- Aggregates daily sentiment incrementally.
-- Caches downloaded TSLA data by month.
-- Skips completed months unless `--force` is supplied.
-- Correctly fits scalers on training data only.
-- Inverse-transforms predictions before calculating metrics.
-- Saves models, scalers, plots, predictions, and metric comparisons.
-- Removes language detection because the notebook calculated it but never
-  used it for translation, filtering, sentiment, or modeling.
+---
 
-## Expected input
+## Project Overview
 
-Put the extracted and keyword-filtered Reddit files here:
+This project investigates whether public sentiment from Reddit can improve Tesla stock price prediction.
 
-```text
-data/reddit_monthly/
-├── reddit_2022-01.csv
-├── reddit_2022-02.csv
-└── ...
-```
+The workflow consists of:
 
-Every file must contain:
+1. Processing monthly Reddit datasets
+2. Calculating daily sentiment using VADER
+3. Aggregating sentiment scores by trading day
+4. Merging sentiment with Tesla historical stock prices
+5. Training and evaluating two LSTM models
+6. Comparing prediction performance
+
+---
+
+## Project Architecture
 
 ```text
-created_utc,title,selftext
+Extracted Reddit Monthly CSV
+                │
+                ▼
+      Reddit Processing
+                │
+                ▼
+   Daily Sentiment Aggregation
+                │
+                ▼
+Historical Tesla Stock Prices
+                │
+                ▼
+      Merge by Trading Date
+                │
+                ▼
+        final_dataset.csv
+                │
+                ▼
+        Data Preparation
+                │
+                ▼
+      Train / Validation / Test
+                │
+                ▼
+          LSTM Models
+         /            \
+Without Sentiment   With Sentiment
+         \            /
+          Performance Comparison
 ```
 
-An `id` column is optional and is used for de-duplication.
+---
 
-The filename must follow:
+## Repository Structure
 
 ```text
-reddit_YYYY-MM.csv
+.
+├── config/
+├── data/
+│   ├── final_dataset.csv
+│   ├── reddit_monthly/
+│   ├── reddit_daily_sentiment/
+│   ├── stock_monthly/
+│   └── final_monthly/
+├── src/
+│   ├── processing/
+│   ├── pipeline/
+│   └── modeling/
+├── artifacts/
+├── notebooks/
+└── README.md
 ```
 
-## Setup
+---
 
-From the project root:
+## Dataset
+
+### Reddit
+
+- Source: Reddit submissions
+- Period used in this study:
+  - January 2022 – December 2024
+- Data processed as monthly CSV files
+
+### Tesla Stock
+
+- Ticker: TSLA
+- Historical daily market data downloaded using Yahoo Finance
+
+---
+
+## Machine Learning Pipeline
+
+### Data Processing
+
+- Monthly Reddit CSV processing
+- Text preprocessing
+- Daily sentiment calculation using VADER
+- Daily sentiment aggregation
+- Merge with Tesla stock prices
+
+### Modeling
+
+Two models are trained for comparison.
+
+### Model A
+
+Features
+
+- Price
+- High
+- Low
+- Open
+
+### Model B
+
+Features
+
+- Price
+- High
+- Low
+- Open
+- Reddit Daily Sentiment
+
+Both models use identical:
+
+- LSTM architecture
+- Train / Validation / Test split
+- Hyperparameters
+
+This allows a fair comparison of sentiment impact.
+
+---
+
+## Model Configuration
+
+| Parameter | Value |
+|-----------|------:|
+| Model | LSTM |
+| Window Size | 45 |
+| LSTM Units | 128 → 64 |
+| Dropout | 0.20 |
+| Batch Size | 16 |
+| Epochs | 60 |
+| Learning Rate | 0.0005 |
+| Optimizer | Adam |
+| Early Stopping | Patience = 10 |
+
+---
+
+## Results
+
+| Metric | With Sentiment | Without Sentiment |
+|---------|---------------:|------------------:|
+| MAE | 16.28 | 17.24 |
+| RMSE | **23.37** | 25.45 |
+| MSE | **546.19** | 647.94 |
+| MAPE | 5.37% | 5.29% |
+| SMAPE | 5.53% | 5.50% |
+
+The sentiment-enhanced model achieved lower MAE, RMSE, and MSE, indicating that Reddit sentiment provides useful information for Tesla stock price prediction under this experimental setup.
+
+---
+
+## Visualizations
+
+### Training Loss
+
+![Training Loss](artifacts/training_loss.png)
+
+---
+
+### Prediction Results
+
+![Prediction](artifacts/predictions.png)
+
+---
+
+## How to Run
+
+Install dependencies
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-On Windows:
-
-```powershell
-py -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-## Run the data pipeline
-
-The default period is January 2022 through December 2024:
+Run the data pipeline
 
 ```bash
 python -m src.pipeline.run_pipeline
 ```
 
-To test one month first:
-
-```bash
-python -m src.pipeline.run_pipeline --start 2022-01 --end 2022-01
-```
-
-For lower memory usage:
-
-```bash
-python -m src.pipeline.run_pipeline --chunk-size 25000
-```
-
-To rebuild cached outputs:
-
-```bash
-python -m src.pipeline.run_pipeline --force
-```
-
-To enable the cleaning function intended in the original notebook:
-
-```bash
-python -m src.pipeline.run_pipeline --clean-text
-```
-
-Cleaning is disabled by default because the original notebook overwrote
-the cleaned `text` column with raw `title + selftext` before VADER.
-
-Pipeline outputs:
-
-```text
-data/reddit_daily_sentiment/
-data/stock_monthly/
-data/final_monthly/
-data/final_dataset.csv
-```
-
-## Train the models
+Train the models
 
 ```bash
 python -m src.modeling.train
 ```
 
-A quick smoke test:
+---
 
-```bash
-python -m src.modeling.train --epochs 2
-```
+## Technologies
 
-Outputs:
+- Python
+- TensorFlow / Keras
+- Pandas
+- NumPy
+- Scikit-learn
+- VADER Sentiment
+- Yahoo Finance API
+- Matplotlib
 
-```text
-artifacts/
-├── metrics.csv
-├── predictions.csv
-├── predictions.png
-├── training_loss.png
-├── scaler_with_sentiment.joblib
-├── scaler_without_sentiment.joblib
-├── lstm_with_sentiment.keras
-└── lstm_without_sentiment.keras
-```
+---
 
-## Project structure
+## Future Improvements
 
-```text
-tesla-reddit-efficient/
-├── config/
-│   └── config.py
-├── src/
-│   ├── processing/
-│   │   ├── reddit.py
-│   │   └── stock.py
-│   ├── pipeline/
-│   │   └── run_pipeline.py
-│   └── modeling/
-│       ├── data.py
-│       ├── model.py
-│       ├── evaluate.py
-│       └── train.py
-├── notebooks/
-│   └── archive/
-├── data/
-├── artifacts/
-├── requirements.txt
-└── README.md
-```
+- Transformer-based sentiment models
+- Alternative deep learning architectures (GRU, Transformer)
+- Hyperparameter optimization
+- Additional financial indicators
+- Real-time prediction pipeline
 
-## Important methodology note
+---
 
-The supplied processing notebook's final scaling cells referenced
-undefined variables (`split_df` and `df_scaled`). This refactor saves raw
-monthly merged data, combines all months, splits chronologically, then
-fits each `StandardScaler` on its training partition only. This prevents
-validation/test leakage and keeps scaling consistent across months.
+## License
+
+This repository is intended for educational and research purposes.
