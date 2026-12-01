@@ -27,7 +27,7 @@ LOGGER = logging.getLogger(__name__)
 MONTH_PATTERN = re.compile(r"reddit_(\d{4}-\d{2})\.csv$")
 
 
-def month_key(value: str) -> datetime:plo
+def month_key(value: str) -> datetime:
     return datetime.strptime(value, "%Y-%m")
 
 
