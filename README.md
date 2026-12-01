@@ -1,6 +1,6 @@
 # Tesla Stock Price Prediction Using Reddit Sentiment Analysis
 
-An end-to-end machine learning pipeline that predicts Tesla (TSLA) stock prices by incorporating Reddit sentiment analysis into an LSTM model.
+A machine learning research portfolio investigating whether Reddit sentiment improves Tesla (TSLA) stock price forecasting relative to an LSTM using historical prices alone.
 
 This project transforms raw Reddit discussions into daily sentiment scores, merges them with historical Tesla stock prices, and compares the performance of two LSTM models:
 
@@ -169,11 +169,13 @@ The two LSTMs use the same chronological split and hyperparameters. This isolate
 | MAPE | 5.37% | 5.29% |
 | SMAPE | 5.53% | 5.50% |
 
-The sentiment-enhanced LSTM produced lower MAE, RMSE, and MSE than the price-only LSTM in this recorded run. However, MAPE and SMAPE were slightly worse. This is a comparison of two model configurations on historical held-out data, not evidence of profitable trading or a general improvement over simpler forecasting methods.
+**Research finding:** Adding Reddit sentiment to the LSTM reduced MAE by approximately **5.6%** and RMSE by **8.2%** relative to the price-only LSTM in the recorded experiment. MSE also decreased, while MAPE and SMAPE increased slightly.
 
-### Persistence baseline (no training)
+These results address the original feature-comparison question: whether sentiment adds predictive value to the specified LSTM architecture. The observed improvement is specific to this historical test split and model configuration; it does not establish consistent gains across all metrics, datasets, or forecasting methods.
 
-An important sanity check is to predict each test day's closing price using **the previous trading day's closing price**. On the same 106 test targets evaluated by the existing LSTM code (chronological 60/20/20 split, with the first 45 test rows used only as lookback), this naive baseline gives approximately **MAE 9.22** and **RMSE 12.77**, calculated directly from the committed `data/final_dataset.csv`.
+### Additional validation: persistence benchmark
+
+During subsequent portfolio preparation, a no-training persistence benchmark was calculated from the committed dataset to provide additional context beyond the original LSTM feature comparison. It predicts each test day's closing price using **the previous trading day's closing price**. On the same 106 test targets defined by the existing LSTM code (chronological 60/20/20 split, with the first 45 test rows used only as lookback), this benchmark gives approximately **MAE 9.22** and **RMSE 12.77**.
 
 | Model | MAE (USD; lower is better) | RMSE (USD; lower is better) |
 | --- | ---: | ---: |
@@ -181,7 +183,7 @@ An important sanity check is to predict each test day's closing price using **th
 | LSTM + Reddit sentiment (recorded experiment) | 16.28 | 23.37 |
 | LSTM using prices only (recorded experiment) | 17.24 | 25.45 |
 
-Recalculate the baseline with `python -m src.modeling.baseline`. This baseline is computed directly from the committed dataset rather than extracted from a trained model artifact. **Both recorded LSTMs underperform this simpler baseline** on these test targets. This limits the strength of any claim that the LSTMs are effective forecasting models, while still making the experiment useful for demonstrating NLP, modeling and rigorous evaluation.
+Recalculate the benchmark with `python -m src.modeling.baseline`. The benchmark was computed directly from the committed dataset; the original LSTM results were retained without retraining. Persistence achieved lower MAE and RMSE than both recorded LSTMs on these test targets. This additional check distinguishes the observed benefit of sentiment within the LSTM comparison from the separate question of whether either model improves upon a simple forecasting benchmark. Further model development and validation would be needed before claiming practical forecasting performance.
 
 ### Research limitations
 
