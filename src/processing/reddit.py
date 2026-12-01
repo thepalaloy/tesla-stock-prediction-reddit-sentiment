@@ -90,7 +90,9 @@ def aggregate_monthly_sentiment(
 
         if "id" in chunk.columns:
             ids = chunk["id"].astype("string")
-            keep = ~ids.isin(seen_ids)
+            # Drop repeated IDs both across chunks and within this chunk.
+            # Missing IDs are retained because they cannot be safely de-duplicated.
+            keep = (~ids.isin(seen_ids)) & ((~ids.duplicated()) | ids.isna())
             chunk = chunk.loc[keep].copy()
             seen_ids.update(ids.loc[keep].dropna().tolist())
 
