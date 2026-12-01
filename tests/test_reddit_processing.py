@@ -11,6 +11,24 @@ from src.processing.reddit import aggregate_monthly_sentiment
 
 
 class RedditChunkingTests(TestCase):
+    def test_duplicate_ids_within_one_chunk_are_counted_once(self):
+        rows = [
+            {"id": "x1", "created_utc": "2024-01-02 08:00:00",
+             "title": "Good", "selftext": "Strong results"},
+            {"id": "x1", "created_utc": "2024-01-02 08:00:00",
+             "title": "Good", "selftext": "Strong results"},
+            {"id": "x2", "created_utc": "2024-01-02 08:10:00",
+             "title": "Bad", "selftext": "Weak results"},
+        ]
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            raw = root / "reddit_2024-01.csv"
+            pd.DataFrame(rows).to_csv(raw, index=False)
+            daily = aggregate_monthly_sentiment(
+                raw, root / "daily.csv", chunk_size=50
+            )
+        self.assertEqual(daily["post_count"].tolist(), [2])
+
     def test_chunking_deduplicates_and_preserves_daily_sentiment(self):
         rows = [
             {"id": "p1", "created_utc": "2024-01-02T09:00:00Z",
